@@ -56,9 +56,21 @@ if (
 }
 const secret =
   configuredSecret || "local-demo-secret-replace-this-before-deploy";
-const expectedWebOrigin = process.env.WEB_ORIGIN || "http://localhost:5173";
+// WEB_ORIGIN may hold several comma-separated origins; values are trimmed so
+// stray whitespace or a trailing slash in the environment cannot lock users out.
+const expectedWebOrigins = (process.env.WEB_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((value) => value.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+const isSameHost = (origin: string, host: string | undefined) => {
+  try {
+    return !!host && new URL(origin).host.toLowerCase() === host.toLowerCase();
+  } catch {
+    return false;
+  }
+};
 const isAllowedWebOrigin = (origin: string) => {
-  if (origin === expectedWebOrigin) return true;
+  if (expectedWebOrigins.includes(origin)) return true;
   if (process.env.NODE_ENV === "production") return false;
   try {
     const url = new URL(origin);
@@ -93,7 +105,11 @@ app.use(cookieParser());
 app.use((req, res, next) => {
   if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return next();
   const origin = req.get("origin");
-  if (origin && !isAllowedWebOrigin(origin))
+  if (
+    origin &&
+    !isAllowedWebOrigin(origin) &&
+    !isSameHost(origin, req.get("host"))
+  )
     return res.status(403).json({ error: "Request origin is not allowed" });
   if (req.get("sec-fetch-site") === "cross-site")
     return res
