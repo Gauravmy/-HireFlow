@@ -1,5 +1,4 @@
 import mammoth from "mammoth";
-import { PDFParse } from "pdf-parse";
 
 export type ExtractedSection = { section: string; text: string };
 export class DocumentInputError extends Error {
@@ -47,6 +46,9 @@ export async function extractPolicyDocument(
         "%PDF-"
     )
       throw new DocumentInputError("The file is not a valid PDF document.");
+    // Loaded on demand: pdfjs touches browser-only globals at import time,
+    // which must not take down the whole API when PDFs are never uploaded.
+    const { PDFParse } = await import("pdf-parse");
     const parser = new PDFParse({ data: new Uint8Array(buffer), verbosity: 0 });
     try {
       const info = await parser.getInfo();
