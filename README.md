@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # HireFlow AI
 
 A lightweight recruitment workspace with real SQLite persistence, role-aware access, candidate and job management, a CSV preview/import flow, searchable policy text, grounded assistant responses, human-approved changes, and audit history.
@@ -90,3 +91,6 @@ This is a focused demonstrator rather than the entire assignment checklist. Cand
 ## Deployment outline
 
 Build the frontend with `npm run build:web` and run the Node API with `npm run build:api` followed by `node dist/server/index.js`. Put both behind a reverse proxy that serves the frontend and forwards `/api` to the API on the same public origin. Set `WEB_ORIGIN` to that exact origin, `NODE_ENV=production`, a unique random `JWT_SECRET`, and the AI provider variables on the server only. Keep `DATABASE_URL` on a persistent disk and run one API instance for SQLite. Back up the database file. Uploaded source files are processed in memory; only extracted text and citations are stored. This repository has not been deployed or tested in a hosted environment.
+=======
+# -HireFlow
+>>>>>>> origin/main
