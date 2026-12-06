@@ -1663,5 +1663,6 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   });
 });
 export { app };
-if (process.env.NODE_ENV !== "test")
+export default app;
+if (process.env.NODE_ENV !== "test" && !process.env.VERCEL)
   app.listen(port, () => console.log(`HireFlow API listening on ${port}`));

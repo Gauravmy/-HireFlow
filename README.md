@@ -1,9 +1,10 @@
-<<<<<<< HEAD
 # HireFlow AI
 
 A lightweight recruitment workspace with real SQLite persistence, role-aware access, candidate and job management, a CSV preview/import flow, searchable policy text, grounded assistant responses, human-approved changes, and audit history.
 
 > All seeded people, accounts, and policy content are fictional. This repository began as an empty workspace and is being built for the Defitex developer internship assignment.
+
+> Development note: AI assistance was used during implementation. The repository owner should review the code and be prepared to explain its design and behavior.
 
 ## Run locally
 
@@ -90,7 +91,10 @@ This is a focused demonstrator rather than the entire assignment checklist. Cand
 
 ## Deployment outline
 
-Build the frontend with `npm run build:web` and run the Node API with `npm run build:api` followed by `node dist/server/index.js`. Put both behind a reverse proxy that serves the frontend and forwards `/api` to the API on the same public origin. Set `WEB_ORIGIN` to that exact origin, `NODE_ENV=production`, a unique random `JWT_SECRET`, and the AI provider variables on the server only. Keep `DATABASE_URL` on a persistent disk and run one API instance for SQLite. Back up the database file. Uploaded source files are processed in memory; only extracted text and citations are stored. This repository has not been deployed or tested in a hosted environment.
-=======
-# -HireFlow
->>>>>>> origin/main
+### Vercel
+
+The repository includes a Vercel Express function entry at `api/[...path].ts` and SPA rewrites in `vercel.json`. Import the GitHub repository as a Vite project, use `npm run build:web` as the build command and `dist` as the output directory. Set `WEB_ORIGIN` to the deployed HTTPS origin, `JWT_SECRET` to a unique random secret, `DATABASE_URL`, and (optionally) the AI provider variables in Vercel Project Settings. `postinstall` generates the Prisma client.
+
+**Database limitation:** the current Prisma schema uses SQLite. Vercel function storage is ephemeral, so a SQLite file created by the app is not durable across instances or deployments. The app is not ready for persistent Vercel use until the database is moved to a supported hosted database or a durable SQLite-compatible service and the Prisma adapter/migrations are configured for it. Do not use this setup with real candidate data. No hosted deployment has been run or verified. Uploaded source files are processed in memory; only extracted text and citations are stored.
+
+For a conventional Node host, build with `npm run build` and run `node server-dist/server/index.js`; keep SQLite on a persistent disk and run a single API instance. Set `WEB_ORIGIN`, `NODE_ENV=production`, a unique `JWT_SECRET`, and the AI provider variables on the server.
