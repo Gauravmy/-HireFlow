@@ -97,7 +97,7 @@ This is a focused demonstrator rather than the entire assignment checklist. Cand
 The repository includes a Vercel Express function entry at `api/[...path].ts`, SPA rewrites, and the build settings in `vercel.json`. The build command (`npm run vercel-build`) generates the Prisma client, applies migrations, seeds the demo accounts (idempotent), and builds the web app into `dist`.
 
 1. In the Vercel project, open **Storage → Create Database → Neon (Postgres)** and connect it to the project. This adds the database connection variables.
-2. In **Settings → Environment Variables**, make sure `DATABASE_URL` holds the Postgres connection string (prefer the non-pooled/direct URL so migrations can run), and add:
+2. In **Settings → Environment Variables**, confirm `DATABASE_URL` and `DATABASE_URL_UNPOOLED` were added by the Neon integration (migrations use the direct, unpooled URL), and add:
    - `JWT_SECRET` — a unique long random string (the API refuses to start in production without one)
    - `WEB_ORIGIN` — the deployed HTTPS origin, e.g. `https://your-app.vercel.app`
    - optionally `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`
