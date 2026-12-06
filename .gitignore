@@ -11,3 +11,5 @@ coverage/
 
 /-HireFlow/
 .claude/
+
+.vercel
