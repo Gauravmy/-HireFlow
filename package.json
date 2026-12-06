@@ -12,10 +12,12 @@
     "build:api": "tsc -p server/tsconfig.json",
     "build:web": "tsc -p tsconfig.app.json && vite build",
     "db:generate": "prisma generate",
-    "db:migrate": "node scripts/ensure-db.cjs && prisma migrate dev",
+    "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:deploy": "prisma migrate deploy",
+    "vercel-build": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts && npm run build:web"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",

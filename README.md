@@ -1,6 +1,6 @@
 # HireFlow AI
 
-A lightweight recruitment workspace with real SQLite persistence, role-aware access, candidate and job management, a CSV preview/import flow, searchable policy text, grounded assistant responses, human-approved changes, and audit history.
+A lightweight recruitment workspace with real PostgreSQL persistence, role-aware access, candidate and job management, a CSV preview/import flow, searchable policy text, grounded assistant responses, human-approved changes, and audit history.
 
 > All seeded people, accounts, and policy content are fictional. This repository began as an empty workspace and is being built for the Defitex developer internship assignment.
 
@@ -8,16 +8,16 @@ A lightweight recruitment workspace with real SQLite persistence, role-aware acc
 
 ## Run locally
 
-Prerequisites: Node.js 20+, npm.
+Prerequisites: Node.js 20+, npm, and a PostgreSQL database (local install or a free hosted one such as Neon).
 
 1. `npm install`
-2. `Copy-Item .env.example .env` (PowerShell) and set a long random `JWT_SECRET`.
+2. `Copy-Item .env.example .env` (PowerShell), set `DATABASE_URL` to your PostgreSQL connection string, and set a long random `JWT_SECRET`.
 3. `npm run db:generate`
-4. `npm run db:migrate -- --name init`
+4. `npm run db:deploy`
 5. `npm run db:seed`
 6. `npm run dev`
 
-Open http://localhost:5173. The API listens on http://localhost:3001. SQLite uses `prisma/dev.db`.
+Open http://localhost:5173. The API listens on http://localhost:3001.
 
 ## Demo accounts
 
@@ -51,7 +51,7 @@ See [the architecture decisions](docs/architecture.md) and [OpenAPI reference](d
 
 - `src/` — React screens, client behavior, and styles.
 - `server/` — Express API, assistant tools, document extraction, and tests.
-- `prisma/` — SQLite schema, migrations, and fictional demo seed.
+- `prisma/` — PostgreSQL schema, migrations, and fictional demo seed.
 - `public/sample-candidates.csv` — intentionally messy import example.
 - `docs/` — architecture decisions and API reference.
 
@@ -86,15 +86,23 @@ This is a focused demonstrator rather than the entire assignment checklist. Cand
 - `npm run build` — TypeScript checks and production frontend build
 - `npm run lint` — Prettier formatting check across the repository
 - `npm test` — 15 Vitest tests across CSV cleaning/mapping, stage transitions, policy extraction, authentication, permissions, safe actions, user management, conversation history, and CSV import
-- `npm run db:migrate` — Prisma SQLite migration
+- `npm run db:migrate` — create a new Prisma migration during development
+- `npm run db:deploy` — apply migrations to the database in `DATABASE_URL`
 - `npm run db:seed` — fictional demo data
 
 ## Deployment outline
 
 ### Vercel
 
-The repository includes a Vercel Express function entry at `api/[...path].ts` and SPA rewrites in `vercel.json`. Import the GitHub repository as a Vite project, use `npm run build:web` as the build command and `dist` as the output directory. Set `WEB_ORIGIN` to the deployed HTTPS origin, `JWT_SECRET` to a unique random secret, `DATABASE_URL`, and (optionally) the AI provider variables in Vercel Project Settings. `postinstall` generates the Prisma client.
+The repository includes a Vercel Express function entry at `api/[...path].ts`, SPA rewrites, and the build settings in `vercel.json`. The build command (`npm run vercel-build`) generates the Prisma client, applies migrations, seeds the demo accounts (idempotent), and builds the web app into `dist`.
 
-**Database limitation:** the current Prisma schema uses SQLite. Vercel function storage is ephemeral, so a SQLite file created by the app is not durable across instances or deployments. The app is not ready for persistent Vercel use until the database is moved to a supported hosted database or a durable SQLite-compatible service and the Prisma adapter/migrations are configured for it. Do not use this setup with real candidate data. No hosted deployment has been run or verified. Uploaded source files are processed in memory; only extracted text and citations are stored.
+1. In the Vercel project, open **Storage → Create Database → Neon (Postgres)** and connect it to the project. This adds the database connection variables.
+2. In **Settings → Environment Variables**, make sure `DATABASE_URL` holds the Postgres connection string (prefer the non-pooled/direct URL so migrations can run), and add:
+   - `JWT_SECRET` — a unique long random string (the API refuses to start in production without one)
+   - `WEB_ORIGIN` — the deployed HTTPS origin, e.g. `https://your-app.vercel.app`
+   - optionally `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`
+3. Redeploy. Leave the Build Command and Output Directory overrides off so `vercel.json` applies.
 
-For a conventional Node host, build with `npm run build` and run `node server-dist/server/index.js`; keep SQLite on a persistent disk and run a single API instance. Set `WEB_ORIGIN`, `NODE_ENV=production`, a unique `JWT_SECRET`, and the AI provider variables on the server.
+Do not use the demo accounts with real candidate data; change them first. Uploaded source files are processed in memory; only extracted text and citations are stored.
+
+For a conventional Node host, build with `npm run build` and run `node server-dist/server/index.js`; point `DATABASE_URL` at PostgreSQL and run `npm run db:deploy` first. Set `WEB_ORIGIN`, `NODE_ENV=production`, a unique `JWT_SECRET`, and the AI provider variables on the server.

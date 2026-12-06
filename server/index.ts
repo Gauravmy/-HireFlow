@@ -255,7 +255,12 @@ app.get("/api/jobs", auth, async (req, res) => {
   const q = String(req.query.q || "");
   const jobs = await db.job.findMany({
     where: q
-      ? { OR: [{ title: { contains: q } }, { department: { contains: q } }] }
+      ? {
+          OR: [
+            { title: { contains: q, mode: "insensitive" } },
+            { department: { contains: q, mode: "insensitive" } },
+          ],
+        }
       : {},
     include: {
       _count: { select: { candidates: true } },
@@ -342,9 +347,9 @@ app.get("/api/candidates", auth, async (req, res) => {
       ...(q
         ? {
             OR: [
-              { fullName: { contains: q } },
-              { email: { contains: q } },
-              { skills: { contains: q } },
+              { fullName: { contains: q, mode: "insensitive" } },
+              { email: { contains: q, mode: "insensitive" } },
+              { skills: { contains: q, mode: "insensitive" } },
             ],
           }
         : {}),
@@ -1305,7 +1310,11 @@ async function runAssistantTool(
       .filter((w) => w.length > 2)
       .slice(0, 8);
     const chunks = await db.documentChunk.findMany({
-      where: { OR: words.map((word) => ({ text: { contains: word } })) },
+      where: {
+        OR: words.map((word) => ({
+          text: { contains: word, mode: "insensitive" },
+        })),
+      },
       include: { document: true },
       take: 5,
     });
@@ -1477,6 +1486,7 @@ app.post(
         where: {
           text: {
             contains: text.includes("interview") ? "Interview" : "policy",
+            mode: "insensitive",
           },
         },
         include: { document: true },
