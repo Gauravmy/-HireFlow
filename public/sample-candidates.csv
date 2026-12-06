@@ -1,0 +1,4 @@
+name,email,skills,experience_years,notice_period_days
+ananya sharma,ANANYA.SHARMA@EXAMPLE.TEST,"React, Node.js",3 years,10
+Kabir Mehta,kabir.mehta@example.test,"React, PostgreSQL",5,0
+Missing Email,,TypeScript,2,14

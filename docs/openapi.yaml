@@ -1,0 +1,160 @@
+openapi: 3.1.0
+info:
+  title: HireFlow AI API
+  version: 1.0.0
+  description: Recruitment records, CSV intake, grounded assistance, and explicitly approved actions.
+servers:
+  - url: http://localhost:3001/api
+security:
+  - SessionCookie: []
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: hireflow
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Candidate:
+      type: object
+      required: [id, fullName, email, skills, experienceYears, hiringStage]
+      properties:
+        id: { type: string }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        skills: { type: string }
+        experienceYears: { type: number, minimum: 0 }
+        noticePeriodDays: { type: [integer, "null"], minimum: 0 }
+        hiringStage:
+          {
+            type: string,
+            enum:
+              [
+                APPLIED,
+                SCREENING,
+                SHORTLISTED,
+                INTERVIEW,
+                OFFER,
+                HIRED,
+                REJECTED,
+              ],
+          }
+paths:
+  /auth/login:
+    post:
+      security: []
+      summary: Sign in and set an HttpOnly session cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200": { description: Signed in }
+        "401": { description: Invalid credentials }
+  /auth/me:
+    get:
+      summary: Return the current user
+      responses:
+        "200": { description: User identity and role }
+        "401": { description: Not signed in }
+  /jobs:
+    get:
+      summary: Search jobs
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+      responses:
+        "200": { description: Job list }
+    post:
+      summary: Create job (Admin)
+      responses:
+        "201": { description: Job created }
+        "403": { description: Admin role required }
+  /candidates:
+    get:
+      summary: Search and filter candidates
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: stage, schema: { type: string } }
+      responses:
+        "200": { description: Candidate list }
+    post:
+      summary: Create candidate (Admin or Recruiter)
+      responses:
+        "201": { description: Candidate created }
+  /candidates/{id}/stage:
+    post:
+      summary: Move candidate through a permitted stage
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Candidate updated and audited }
+        "403": { description: Role cannot perform transition }
+  /imports/preview:
+    post:
+      summary: Validate and preview a CSV upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200": { description: Normalized rows and validation errors }
+  /imports/commit:
+    post:
+      summary: Commit previewed candidate rows
+      responses:
+        "200": { description: Import counts and batch ID }
+  /assistant:
+    post:
+      summary: Answer with retrieved live records or indexed text and citations; optionally continue an owned conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string, minLength: 1, maxLength: 1000 }
+                conversationId: { type: string }
+      responses:
+        "200":
+          {
+            description: Answer,
+            sources,
+            provider status,
+            and optional pending proposal,
+          }
+  /conversations:
+    get:
+      summary: List the current user's recent assistant conversations and messages
+      responses:
+        "200": { description: Up to 50 conversations, newest first }
+        "401": { description: Not signed in }
+  /actions/{id}/decision:
+    post:
+      summary: Explicitly approve or reject a pending action
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Decision recorded }
+        "403": { description: Permission denied }
+        "409": { description: Expired, stale, or already decided }
+  /audit:
+    get:
+      summary: Read audit history (Admin)
+      responses:
+        "200": { description: Recent audit records }

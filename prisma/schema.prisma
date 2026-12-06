@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  name         String
+  passwordHash String
+  role         String          @default("RECRUITER")
+  createdAt    DateTime        @default(now())
+  actions      PendingAction[] @relation("Proposer")
+  approvals    PendingAction[] @relation("Approver")
+  audits       AuditLog[]
+}
+
+model Job {
+  id             String      @id @default(cuid())
+  title          String
+  department     String
+  location       String
+  employmentType String
+  description    String
+  requiredSkills String
+  status         String      @default("OPEN")
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  candidates     Candidate[]
+}
+
+model Candidate {
+  id               String              @id @default(cuid())
+  fullName         String
+  email            String              @unique
+  phone            String?
+  currentRole      String?
+  experienceYears  Float               @default(0)
+  skills           String              @default("")
+  location         String?
+  expectedSalary   Int?
+  noticePeriodDays Int?
+  availableFrom    DateTime?
+  jobId            String?
+  job              Job?                @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  hiringStage      String              @default("APPLIED")
+  source           String?
+  notes            String              @default("")
+  archived         Boolean             @default(false)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  activities       CandidateActivity[]
+
+  @@index([hiringStage, jobId])
+  @@index([email])
+}
+
+model CandidateActivity {
+  id          String    @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  type        String
+  detail      String
+  createdAt   DateTime  @default(now())
+}
+
+model UploadedDocument {
+  id        String          @id @default(cuid())
+  filename  String
+  mimeType  String
+  status    String          @default("READY")
+  createdAt DateTime        @default(now())
+  chunks    DocumentChunk[]
+}
+
+model DocumentChunk {
+  id         String           @id @default(cuid())
+  documentId String
+  document   UploadedDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  section    String
+  chunkIndex Int
+  text       String
+
+  @@index([documentId])
+}
+
+model PendingAction {
+  id         String    @id @default(cuid())
+  type       String
+  payload    String
+  status     String    @default("PENDING")
+  proposerId String
+  proposer   User      @relation("Proposer", fields: [proposerId], references: [id])
+  approverId String?
+  approver   User?     @relation("Approver", fields: [approverId], references: [id])
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  executedAt DateTime?
+
+  @@index([status, expiresAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  details   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model ImportBatch {
+  id        String   @id @default(cuid())
+  filename  String
+  imported  Int
+  skipped   Int
+  summary   String
+  createdAt DateTime @default(now())
+}
+
+model Conversation {
+  id        String        @id @default(cuid())
+  userId    String
+  createdAt DateTime      @default(now())
+  messages  ChatMessage[]
+}
+
+model ChatMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String
+  sources        String?
+  createdAt      DateTime     @default(now())
+}
